@@ -4,6 +4,7 @@ import { whatsappContact } from "~/data/content";
 
 import {
   isPromoPopupActive,
+  NAVIDAD_CAMPAIGN_ENDS_AT,
   promoPopup,
   promoPopupWhatsAppHref,
   PROMO_POPUP_STORAGE_KEY,
@@ -12,22 +13,24 @@ import {
 describe("configuración del pop-up de promoción", () => {
   it("define un solo objeto con los campos que se cambian en cada campaña", () => {
     expect(promoPopup.enabled).toBe(true);
-    expect(promoPopup.id).toBe("black-friday-2026");
-    expect(promoPopup.image).toBe("/promociones/black-friday.webp");
-    expect(promoPopup.imageWidth).toBe(1920);
-    expect(promoPopup.imageHeight).toBe(1440);
-    expect(promoPopup.alt).toMatch(/Black Friday/i);
-    expect(promoPopup.alt).toMatch(/50%/);
+    expect(promoPopup.id).toBe("navidad-2x1-toxina-2026");
+    expect(promoPopup.image).toBe("/promociones/navidad-2x1-toxina.jpg");
+    expect(promoPopup.imageWidth).toBe(1024);
+    expect(promoPopup.imageHeight).toBe(767);
+    expect(promoPopup.dialogTitle).toMatch(/Navidad/i);
+    expect(promoPopup.dialogTitle).toMatch(/2x1/i);
+    expect(promoPopup.alt).toMatch(/Navidad/i);
+    expect(promoPopup.alt).toMatch(/2x1/i);
     expect(promoPopup.message).toBe(
-      "¡Hola! 👋😊 Vi su promoción de Black Friday 🖤🛍️ y me gustaría aprovecharla. ¿Podrían brindarme información sobre los horarios disponibles para agendar una cita? 📅✨\n\n¡Muchas gracias! 💕",
+      "¡Hola! 👋😊 Vi su promoción de Navidad 🎄 (2x1 en toxina botulínica) y me gustaría aprovecharla con mi acompañante. ¿Podrían brindarme información sobre horarios disponibles para agendar? 📅✨\n\n¡Muchas gracias! 💕",
     );
     expect(promoPopup.message).not.toMatch(/\d{6,}/);
-    expect(promoPopup.endsAt).toBe("2026-11-30T23:59:59-05:00");
+    expect(promoPopup.endsAt).toBe(NAVIDAD_CAMPAIGN_ENDS_AT);
     expect(Date.parse(promoPopup.endsAt)).toBe(
-      Date.parse("2026-12-01T04:59:59.000Z"),
+      Date.parse("2027-01-02T04:59:59.000Z"),
     );
-    expect(promoPopup.delayMs).toBeGreaterThanOrEqual(1500);
-    expect(promoPopup.delayMs).toBeLessThanOrEqual(3000);
+    expect(promoPopup.delayMs).toBe(0);
+    expect(promoPopup.autoCloseMs).toBe(15_000);
     expect(PROMO_POPUP_STORAGE_KEY).toBe(`promo-popup:${promoPopup.id}`);
   });
 
@@ -47,10 +50,10 @@ describe("configuración del pop-up de promoción", () => {
 });
 
 describe("isPromoPopupActive", () => {
-  const limaBefore = new Date("2026-11-30T23:59:59-05:00");
-  const limaAfter = new Date("2026-12-01T00:00:00-05:00");
+  const limaBefore = new Date("2027-01-01T23:59:59-05:00");
+  const limaAfter = new Date("2027-01-02T00:00:00-05:00");
 
-  it("está activo hasta el 30 de noviembre de 2026 a las 23:59 en Lima", () => {
+  it("está activo hasta el 1 de enero de 2027 a las 23:59 en Lima", () => {
     expect(isPromoPopupActive(limaBefore)).toBe(true);
   });
 

@@ -14,10 +14,6 @@ import { trackPromoPopup, trackWhatsAppClick } from "~/lib/analytics";
 const FOCUSABLE =
   'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 function wasSeenThisSession(): boolean {
   try {
     return sessionStorage.getItem(PROMO_POPUP_STORAGE_KEY) === "1";
@@ -34,6 +30,8 @@ function markSeenThisSession(): void {
   }
 }
 
+type CloseReason = "esc" | "backdrop" | "button" | "click" | "timer";
+
 export default function PromoPopup() {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -42,7 +40,7 @@ export default function PromoPopup() {
   const titleId = useId();
   const href = promoPopupWhatsAppHref();
 
-  const close = useCallback((reason: "esc" | "backdrop" | "button" | "click") => {
+  const close = useCallback((reason: CloseReason) => {
     setOpen(false);
     if (reason === "click") {
       trackPromoPopup("popup_click", promoPopup.id);
@@ -59,14 +57,13 @@ export default function PromoPopup() {
   useEffect(() => {
     if (!isPromoPopupActive() || wasSeenThisSession()) return;
 
-    const delay = prefersReducedMotion() ? 0 : promoPopup.delayMs;
-    const timer = window.setTimeout(() => {
+    const showTimer = window.setTimeout(() => {
       previousFocusRef.current = document.activeElement as HTMLElement | null;
       markSeenThisSession();
       setOpen(true);
-    }, delay);
+    }, promoPopup.delayMs);
 
-    return () => window.clearTimeout(timer);
+    return () => window.clearTimeout(showTimer);
   }, []);
 
   useEffect(() => {
@@ -74,6 +71,11 @@ export default function PromoPopup() {
 
     trackPromoPopup("popup_view", promoPopup.id);
     closeRef.current?.focus();
+
+    const autoCloseTimer = window.setTimeout(
+      () => close("timer"),
+      promoPopup.autoCloseMs,
+    );
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -102,6 +104,7 @@ export default function PromoPopup() {
 
     document.addEventListener("keydown", onKeyDown);
     return () => {
+      window.clearTimeout(autoCloseTimer);
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
     };
@@ -125,7 +128,7 @@ export default function PromoPopup() {
         className="relative w-[min(90vw,calc(85vh*4/3))] max-h-[85vh] motion-safe:animate-[promo-popup-in_300ms_ease-out] motion-reduce:animate-none"
       >
         <h2 id={titleId} className="sr-only">
-          Promoción Black Friday
+          {promoPopup.dialogTitle}
         </h2>
         <button
           ref={closeRef}

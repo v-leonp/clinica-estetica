@@ -7,21 +7,25 @@ import { buildWhatsAppSendHref } from "~/lib/whatsapp-href";
  * (el id evita reutilizar el aviso de «ya visto» de la campaña anterior).
  *
  * endsAt está en America/Lima (UTC-5, Perú no usa horario de verano).
- * Fecha por confirmar con Victor: 30 de noviembre de 2026, 23:59.
  */
+export const NAVIDAD_CAMPAIGN_ENDS_AT = "2027-01-01T23:59:59-05:00" as const;
+
 export const promoPopup = {
   enabled: true,
-  id: "black-friday-2026",
-  image: "/promociones/black-friday.webp",
-  imageWidth: 1920,
-  imageHeight: 1440,
-  alt: "Promoción Black Friday de Vigo Medical Estetic: hasta 50% de descuento. Promociones por tiempo limitado, según el tratamiento elegido en consulta. Agenda tu cita.",
+  id: "navidad-2x1-toxina-2026",
+  image: "/promociones/navidad-2x1-toxina.jpg",
+  imageWidth: 1024,
+  imageHeight: 767,
+  dialogTitle: "Promoción Navidad 2x1 toxina botulínica",
+  alt: "Promoción de Navidad: 2x1 en toxina botulínica. Dos personas, un solo pago. Zonas: frente, entrecejo y patas de gallo. Especial Navidad en la consulta de la Dra. Melissa Vigo.",
   message:
-    "¡Hola! 👋😊 Vi su promoción de Black Friday 🖤🛍️ y me gustaría aprovecharla. ¿Podrían brindarme información sobre los horarios disponibles para agendar una cita? 📅✨\n\n¡Muchas gracias! 💕",
+    "¡Hola! 👋😊 Vi su promoción de Navidad 🎄 (2x1 en toxina botulínica) y me gustaría aprovecharla con mi acompañante. ¿Podrían brindarme información sobre horarios disponibles para agendar? 📅✨\n\n¡Muchas gracias! 💕",
   /** Inclusive: el pop-up se muestra hasta este instante (America/Lima). */
-  endsAt: "2026-11-30T23:59:59-05:00",
-  /** Espera antes de mostrar el diálogo, en milisegundos (1,5–3 s). */
-  delayMs: 2000,
+  endsAt: NAVIDAD_CAMPAIGN_ENDS_AT,
+  /** Aparición inmediata al cargar la portada (0 ms). */
+  delayMs: 0,
+  /** Se cierra solo tras este tiempo si el visitante no interactúa. */
+  autoCloseMs: 15_000,
 } as const;
 
 export type PromoPopupConfig = typeof promoPopup;

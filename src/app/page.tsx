@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import FreeConsult from "~/components/FreeConsult";
 import PromoPopup from "~/components/PromoPopup";
+import SeasonalSnowfall from "~/components/SeasonalSnowfall";
 import SiteShell from "~/components/SiteShell";
 import HomeDoctorIntro from "~/components/home/HomeDoctorIntro";
 import HomeLocation from "~/components/home/HomeLocation";
@@ -33,6 +34,7 @@ export default function HomePage() {
 
   return (
     <SiteShell>
+      <SeasonalSnowfall />
       <PromoPopup />
       <HomeVideoHero />
       <HomeDoctorIntro />
