@@ -18,7 +18,7 @@
  * dentro de esa ventana.
  */
 
-var CORREO_AVISO = "vigomedicalestetic@gmail.com";
+var CORREO_AVISO = "vigomedicalestetic@gmail.com,vigoruizmelissa@gmail.com";
 var VENTANA_MS = 5 * 60 * 1000;
 var ZONA = "America/Lima";
 var ENCABEZADOS = [
