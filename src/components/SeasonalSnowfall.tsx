@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 
 import { isSeasonalNavidadActive } from "~/data/seasonal";
+import {
+  seasonalSnowLimits,
+  type SeasonalMotionMode,
+} from "~/data/seasonal-sky";
 
 type ParticleKind = "snow" | "flake" | "spark";
 
@@ -17,12 +21,25 @@ type Particle = {
   opacity: number;
 };
 
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+/**
+ * Nieve de Navidad en la portada.
+ *
+ * Con prefers-reduced-motion: reduce (en Android lo activan el ahorro de
+ * batería o "Quitar animaciones") antes no caía nieve: solo quedaba un halo
+ * claro arriba. Decisión: mostrar una versión suave, con pocos copos que caen
+ * muy despacio y sin giro ni destello, para que la portada conserve el ambiente
+ * navideño sin movimiento brusco. Los estilos están en globals.css
+ * (.seasonal-snow--reduced).
+ */
 
-function buildParticles(count: number): Particle[] {
+function buildParticles(
+  count: number,
+  mode: SeasonalMotionMode,
+  width: number,
+): Particle[] {
+  const reduced = mode === "reduced";
   const kinds: ParticleKind[] = ["snow", "snow", "snow", "flake", "spark"];
+  const { durationFactor } = seasonalSnowLimits(width, mode);
   return Array.from({ length: count }, (_, id) => {
     const kind = kinds[id % kinds.length]!;
     const size =
@@ -31,51 +48,54 @@ function buildParticles(count: number): Particle[] {
         : kind === "flake"
           ? 10 + Math.random() * 14
           : 4 + Math.random() * 6;
+    const duration = (9 + Math.random() * 14) * durationFactor;
     return {
       id,
       kind,
       left: Math.random() * 100,
       size,
-      duration: 9 + Math.random() * 14,
-      delay: Math.random() * 12,
-      drift: -40 + Math.random() * 80,
-      opacity: 0.25 + Math.random() * 0.55,
+      duration,
+      // En modo reducido el retraso es negativo: los copos ya están repartidos
+      // por la pantalla desde el primer momento, sin esperar a que entren.
+      delay: reduced ? -Math.random() * duration : Math.random() * 12,
+      drift: (-40 + Math.random() * 80) * (reduced ? 0.4 : 1),
+      opacity: reduced ? 0.35 + Math.random() * 0.4 : 0.25 + Math.random() * 0.55,
     };
   });
 }
 
 export default function SeasonalSnowfall() {
   const [active, setActive] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(true);
+  const [mode, setMode] = useState<SeasonalMotionMode>("full");
+  const [width, setWidth] = useState(0);
 
   useEffect(() => {
-    const motion = prefersReducedMotion();
-    setReduceMotion(motion);
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setMode(motion.matches ? "reduced" : "full");
+    sync();
+    setWidth(window.innerWidth);
     setActive(isSeasonalNavidadActive());
+    motion.addEventListener("change", sync);
+    return () => motion.removeEventListener("change", sync);
   }, []);
 
-  const particles = useMemo(
-  () => (active && !reduceMotion ? buildParticles(48) : []),
-    [active, reduceMotion],
-  );
+  const particles = useMemo(() => {
+    if (!active || width === 0) return [];
+    const { count } = seasonalSnowLimits(width, mode);
+    return buildParticles(count, mode, width);
+  }, [active, mode, width]);
 
   if (!active) return null;
 
-  if (reduceMotion) {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[15] overflow-hidden"
-      >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.35),transparent_55%)]" />
-      </div>
-    );
-  }
+  const reduced = mode === "reduced";
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[15] overflow-hidden"
+      data-seasonal-snow={reduced ? "reduced" : "full"}
+      className={`pointer-events-none fixed inset-0 z-[15] overflow-hidden${
+        reduced ? " seasonal-snow--reduced" : ""
+      }`}
     >
       <div className="seasonal-snow-vignette absolute inset-0" />
       {particles.map((p) => (
