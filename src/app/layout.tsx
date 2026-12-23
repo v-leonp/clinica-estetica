@@ -7,6 +7,7 @@ import Script from "next/script";
 
 import { TRPCReactProvider } from "~/trpc/react";
 import CookieConsent from "~/components/CookieConsent";
+import SeasonalSky from "~/components/SeasonalSky";
 import { site } from "~/data/content";
 import { getSiteUrl } from "~/lib/site-url";
 
@@ -107,6 +108,7 @@ export default function RootLayout({
           {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});`}
         </Script>
         <TRPCReactProvider>{children}</TRPCReactProvider>
+        <SeasonalSky />
         <CookieConsent />
       </body>
     </html>
