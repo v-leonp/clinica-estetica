@@ -90,7 +90,7 @@ El Sheet, en la pestaña **Solicitudes**, queda con estas columnas:
 - Si el Sheet ya existía y no tiene esa cabecera, el script la agrega al final de la fila de títulos. No borra las columnas que ya están.
 - Si la persona no eligió tratamiento o día, la celda muestra un guion.
 
-El correo llega a **vigomedicalestetic@gmail.com**. El asunto es `Nueva solicitud de cita – ` seguido del nombre. El cuerpo trae los datos y un botón **Escribir por WhatsApp**, que abre un chat con el celular de esa persona. La primera vez, mira también spam o promociones.
+El correo llega a **vigomedicalestetic@gmail.com** y a **vigoruizmelissa@gmail.com** (variable `CORREO_AVISO`, direcciones separadas por coma; tras cambiarla hay que publicar una nueva versión en la misma implementación). El asunto es `Nueva solicitud de cita – ` seguido del nombre. El cuerpo trae los datos y un botón **Escribir por WhatsApp**, que abre un chat con el celular de esa persona. La primera vez, mira también spam o promociones.
 
 En la página de confirmación del sitio, la persona ve el texto que se abrirá en su WhatsApp, en este orden: nombre, tratamiento o zona, día y hora. Ese mensaje lo envía ella, no el consultorio.
 
@@ -142,7 +142,7 @@ Pega todo el bloque siguiente en `Code.gs`, sin quitar ni añadir líneas.
  * dentro de esa ventana.
  */
 
-var CORREO_AVISO = "vigomedicalestetic@gmail.com";
+var CORREO_AVISO = "vigomedicalestetic@gmail.com,vigoruizmelissa@gmail.com";
 var VENTANA_MS = 5 * 60 * 1000;
 var ZONA = "America/Lima";
 var ENCABEZADOS = [
