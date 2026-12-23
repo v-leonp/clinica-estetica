@@ -47,3 +47,91 @@ export function promoPopupWhatsAppHref(
 ): string {
   return buildWhatsAppSendHref(whatsappContact.number, config.message);
 }
+/* ------------------------------------------------------------------------ */
+/* Diapositivas del pop-up                                                    */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * Cada diapositiva tiene su propia vigencia (endsAt, America/Lima).
+ * El orden del arreglo es el orden en que se muestran.
+ */
+export const EN_VIVO_SLIDE_ENDS_AT = "2026-12-24T17:00:00-05:00" as const;
+
+/** Tiempo que se muestra la invitación al En Vivo antes de pasar a la 2x1. */
+export const EN_VIVO_SLIDE_DURATION_MS = 10_000;
+
+export const TIKTOK_PROFILE_URL = "https://www.tiktok.com/@dra.melissavigo";
+
+type PromoSlideBase = {
+  id: string;
+  image: string;
+  imageWidth: number;
+  imageHeight: number;
+  alt: string;
+  dialogTitle: string;
+  /** Fin de vigencia (America/Lima). */
+  endsAt: string;
+  /** true: vigente también en el instante endsAt (regla histórica de la 2x1). */
+  endsInclusive?: boolean;
+  /** Inicio opcional de vigencia: se muestra desde startsAt (inclusive). */
+  startsAt?: string;
+  /** ms antes de avanzar sola a la siguiente diapositiva (solo si hay otra). */
+  autoAdvanceMs?: number;
+};
+
+export type PromoSlide =
+  | (PromoSlideBase & { link: "whatsapp" })
+  | (PromoSlideBase & { link: "external"; href: string });
+
+export const promoPopupSlides: readonly PromoSlide[] = [
+  {
+    id: "en-vivo-navideno-2026",
+    image: "/promociones/en-vivo-navideno.jpg",
+    imageWidth: 1080,
+    imageHeight: 1350,
+    dialogTitle: "Invitación al En Vivo navideño por TikTok",
+    alt: "Invitación al En Vivo navideño de la Dra. Melissa Vigo por TikTok, jueves 24/12 a las 2:00 pm",
+    endsAt: EN_VIVO_SLIDE_ENDS_AT,
+    autoAdvanceMs: EN_VIVO_SLIDE_DURATION_MS,
+    link: "external",
+    href: TIKTOK_PROFILE_URL,
+  },
+  {
+    id: promoPopup.id,
+    image: promoPopup.image,
+    imageWidth: promoPopup.imageWidth,
+    imageHeight: promoPopup.imageHeight,
+    dialogTitle: promoPopup.dialogTitle,
+    alt: promoPopup.alt,
+    endsAt: promoPopup.endsAt,
+    endsInclusive: true,
+    link: "whatsapp",
+  },
+];
+
+function isSlideActive(slide: PromoSlide, now: Date): boolean {
+  const t = now.getTime();
+  const ends = Date.parse(slide.endsAt);
+  if (Number.isNaN(ends)) return false;
+  if (slide.endsInclusive ? t > ends : t >= ends) return false;
+  if (slide.startsAt !== undefined) {
+    const starts = Date.parse(slide.startsAt);
+    if (Number.isNaN(starts) || t < starts) return false;
+  }
+  return true;
+}
+
+/**
+ * Diapositivas vigentes en `now`, en su orden de aparición.
+ * - Pop-up desactivado (enabled: false) => [].
+ * - Cada diapositiva respeta su propio endsAt.
+ * - Lista vacía => no se muestra el pop-up.
+ */
+export function activeSlides(
+  now: Date = new Date(),
+  slides: readonly PromoSlide[] = promoPopupSlides,
+  config: { enabled: boolean } = promoPopup,
+): PromoSlide[] {
+  if (!config.enabled) return [];
+  return slides.filter((slide) => isSlideActive(slide, now));
+}
