@@ -303,6 +303,35 @@ h4 {
     animation: none;
     display: none;
   }
+
+  /* Versión suave de la nieve cuando el sistema pide reducir movimiento
+     (SeasonalSnowfall marca la capa con .seasonal-snow--reduced): pocos copos
+     que caen despacio, en línea recta y sin giro ni destello. Antes se ocultaba
+     toda la nieve y en esos teléfonos la portada quedaba sin efecto navideño. */
+  .seasonal-snow--reduced .seasonal-particle {
+    display: block;
+    animation: seasonal-fall-reduced var(--fall-duration, 30s) linear infinite;
+    animation-delay: var(--fall-delay, 0s);
+  }
+
+  .seasonal-snow--reduced .seasonal-particle--flake,
+  .seasonal-snow--reduced .seasonal-particle--spark {
+    animation-name: seasonal-fall-reduced;
+  }
+}
+
+@keyframes seasonal-fall-reduced {
+  0% {
+    transform: translate3d(0, -12vh, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--fall-drift, 0), 112vh, 0);
+    opacity: 0.3;
+  }
 }
 
 html.season-navidad body {

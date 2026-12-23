@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   isSeasonalSkyActive,
+  seasonalSkyLimits,
   seasonalSkyRemainingMs,
+  type SeasonalMotionMode,
 } from "~/data/seasonal-sky";
 
 /**
@@ -17,7 +19,12 @@ import {
  *   debajo del header y la barra móvil (z-40), WhatsApp y cookies (z-50) y el
  *   pop-up (z-60).
  * - Se dibuja solo en el cliente, después de montar, para no romper la hidratación.
- * - Con prefers-reduced-motion no se dibuja nada.
+ * - Con prefers-reduced-motion: reduce (en Android lo activan el ahorro de
+ *   batería o "Quitar animaciones") antes no se dibujaba nada y el teléfono
+ *   veía la web sin efectos. Ahora se muestra una versión suave: esquirlas
+ *   quietas repartidas por la pantalla con un destello lento, sin estrellas
+ *   fugaces. Sigue siendo decorativa y no molesta a quien pidió menos movimiento.
+ * - En móvil se usan casi las mismas cantidades y tamaños que en escritorio.
  */
 
 type RGB = readonly [number, number, number];
@@ -72,13 +79,14 @@ function envelope(t: number): number {
 
 export default function SeasonalSky() {
   const [active, setActive] = useState(false);
+  const [mode, setMode] = useState<SeasonalMotionMode>("full");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Decide en el cliente si la campaña está vigente y programa el apagado.
   useEffect(() => {
     if (!isSeasonalSkyActive()) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (motion.matches) return;
+    setMode(motion.matches ? "reduced" : "full");
     setActive(true);
 
     const timers: number[] = [];
@@ -95,8 +103,10 @@ export default function SeasonalSky() {
     };
     scheduleEnd();
 
+    // Si cambia la preferencia (p. ej. se activa el ahorro de batería), se
+    // pasa de la versión completa a la suave o al revés, sin desaparecer.
     const onMotionChange = () => {
-      if (motion.matches) setActive(false);
+      setMode(motion.matches ? "reduced" : "full");
     };
     motion.addEventListener("change", onMotionChange);
     return () => {
@@ -114,12 +124,11 @@ export default function SeasonalSky() {
 
     let width = 0;
     let height = 0;
-    let small = false;
+    const reduced = mode === "reduced";
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      small = width < 768;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -132,10 +141,7 @@ export default function SeasonalSky() {
     const stars: ShootingStar[] = [];
     const shards: Shard[] = [];
 
-    const limits = () => ({
-      stars: small ? 2 : 3,
-      shards: small ? 5 : 9,
-    });
+    const limits = () => seasonalSkyLimits(width, mode);
 
     const spawnStar = () => {
       // Entra desde arriba o desde el lado derecho, cae en diagonal hacia la izquierda.
@@ -144,7 +150,7 @@ export default function SeasonalSky() {
       const y = fromTop ? rand(-40, height * 0.35) : rand(0, height * 0.4);
       // ~108° a ~142°: diagonal descendente hacia la izquierda, con variación natural.
       const angle = rand(Math.PI * 0.6, Math.PI * 0.79);
-      const scale = small ? 0.75 : 1;
+      const scale = limits().starScale;
       stars.push({
         x,
         y,
@@ -159,20 +165,21 @@ export default function SeasonalSky() {
     };
 
     const spawnShard = (initial = false) => {
-      const scale = small ? 0.8 : 1;
+      const scale = limits().shardScale;
       shards.push({
         x: rand(0, width),
-        y: initial ? rand(0, height) : rand(-30, height * 0.2),
-        vx: rand(-14, 14),
-        vy: rand(10, 32),
+        y: initial || reduced ? rand(0, height) : rand(-30, height * 0.2),
+        // En modo reducido las esquirlas se quedan quietas en su sitio.
+        vx: reduced ? 0 : rand(-14, 14),
+        vy: reduced ? 0 : rand(10, 32),
         size: rand(9, 22) * scale,
         rotation: rand(0, Math.PI),
-        spin: rand(-0.5, 0.5),
+        spin: reduced ? 0 : rand(-0.5, 0.5),
         intensity: rand(0.5, 0.95),
         age: initial ? rand(0, 4) : 0,
-        life: rand(6, 12),
+        life: reduced ? rand(9, 14) : rand(6, 12),
         phase: rand(0, Math.PI * 2),
-        driftAmp: rand(8, 26),
+        driftAmp: reduced ? 0 : rand(8, 26),
         driftFreq: rand(0.3, 0.8),
         tint: Math.random() < 0.5 ? GOLD : LILAC,
       });
@@ -235,8 +242,13 @@ export default function SeasonalSky() {
       const t = p.age / p.life;
       const fade = envelope(t);
       // Destello: parpadeo suave con un pico ocasional de brillo.
-      const twinkle = 0.65 + 0.35 * Math.sin(p.age * 3.1 + p.phase);
-      const flash = Math.pow(Math.max(0, Math.sin(p.age * 1.3 + p.phase)), 8);
+      // En modo reducido el destello es más lento y sin picos.
+      const twinkle = reduced
+        ? 0.75 + 0.25 * Math.sin(p.age * 1.1 + p.phase)
+        : 0.65 + 0.35 * Math.sin(p.age * 3.1 + p.phase);
+      const flash = reduced
+        ? 0
+        : Math.pow(Math.max(0, Math.sin(p.age * 1.3 + p.phase)), 8);
       const a = fade * p.intensity * Math.min(1, twinkle + flash * 0.5);
       if (a <= 0.01) return;
       const sway =
@@ -303,7 +315,7 @@ export default function SeasonalSky() {
 
       const lim = limits();
       if (elapsed >= nextStar) {
-        if (stars.length < lim.stars) spawnStar();
+        if (!reduced && stars.length < lim.stars) spawnStar();
         nextStar = elapsed + rand(1.1, 3.8);
       }
       if (elapsed >= nextShard) {
@@ -359,7 +371,7 @@ export default function SeasonalSky() {
       document.removeEventListener("visibilitychange", onVisibility);
       ctx.clearRect(0, 0, width, height);
     };
-  }, [active]);
+  }, [active, mode]);
 
   if (!active) return null;
 
